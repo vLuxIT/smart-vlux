@@ -5,7 +5,7 @@ import type {
 export const degenStrategy: StrategyConfig = {
   name: "degen",
 
-  minLiquidityUsd: 15_000,
+  minLiquidityUsd: 5_000,
 
   maxRiskScore: 16,
 

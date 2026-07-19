@@ -5,7 +5,8 @@
     "scripts": {
         "build": "tsc",
         "start": "node dist/index.js",
-        "dev": "tsc --watch"
+        "dev": "tsc --watch",
+        "test:lock": "tsx src/risk/liquidity-lock/test-liquidity-lock.ts"
     },
     "keywords": [],
     "author": "",

@@ -94,6 +94,18 @@ export function startSolana(
                   launch
                 );
 
+              if (!opportunity) {
+                console.log(
+                  [
+                    "SOLANA OPPORTUNITY REJECTED",
+                    `mint=${launch.mintAddress}`,
+                    "reason=launch verification failed",
+                  ].join(" | ")
+                );
+
+                continue;
+              }
+
               console.log(
                 [
                   "SOLANA OPPORTUNITY ANALYZED",
@@ -101,6 +113,7 @@ export function startSolana(
                   `supply=${opportunity.token.totalSupply ?? "unknown"}`,
                   `liquidityUsd=${opportunity.liquidity.liquidityUsd ?? "unavailable"}`,
                   `priceUsd=${opportunity.valuation.tokenPriceUsd ?? "unavailable"}`,
+                  `launchVerified=${opportunity.launchVerification.verified}`,
                   `ready=${opportunity.readyForScoring}`,
                 ].join(" | ")
               );

@@ -1,21 +1,16 @@
 import { randomUUID } from "node:crypto";
-
 import type { PairCreatedEvent } from "../listeners/pair-created-listener.js";
-
-import {
-  identifyPairAssets,
-} from "./base-assets.js";
-
+import { identifyPairAssets } from "./base-assets.js";
 import { readTokenMetadata } from "../risk/token-checker.js";
 import { waitForLiquidity } from "../risk/liquidity-checker.js";
 import { calculateEstimatedFdvUsd } from "../risk/fdv-calculator.js";
 import { scoreOpportunity } from "../risk/opportunity-scorer.js";
 import { recommendOpportunity } from "../risk/recommendation-engine.js";
-
-import type {
-  OpportunityReport,
-} from "../types.js";
-
+import {
+  formatLiquidityLockReport,
+  verifyLiquidityLock,
+} from "../risk/liquidity-lock/liquidity-lock-checker.js";
+import type { OpportunityReport } from "../types.js";
 
 export async function analyzePairOpportunity(
   event: PairCreatedEvent
@@ -40,26 +35,49 @@ export async function analyzePairOpportunity(
 
   const liquidity = await waitForLiquidity({
     pairAddress: event.pairAddress,
-
     candidateToken:
       assets.candidateToken,
-
     candidateDecimals:
       token.decimals,
-
     baseToken:
       assets.baseToken,
-
     baseSymbol:
       assets.baseSymbol,
 
-    attempts: 10,
+    // Poll every 3 seconds for up to about 10 minutes.
+    attempts: 200,
     delayMs: 3_000,
   });
 
   if (!liquidity) {
     console.log(
-      `No usable liquidity found for ${token.symbol}.`
+      `Liquidity was not detected within the waiting period for ${token.symbol}.`
+    );
+
+    return null;
+  }
+
+  console.log("");
+  console.log(
+    `Liquidity detected for ${token.symbol}: $${liquidity.liquidityUsd.toFixed(2)}`
+  );
+
+  const liquidityLock =
+    await verifyLiquidityLock(
+      event.pairAddress
+    );
+
+  console.log("");
+  console.log(
+    formatLiquidityLockReport(
+      liquidityLock
+    )
+  );
+  console.log("");
+
+  if (!liquidityLock.verified) {
+    console.log(
+      `${token.symbol} skipped: ${liquidityLock.reason}`
     );
 
     return null;
@@ -69,35 +87,21 @@ export async function analyzePairOpportunity(
     calculateEstimatedFdvUsd({
       tokenPriceUsd:
         liquidity.tokenPriceUsd,
-
       totalSupply:
         token.totalSupply,
     });
 
-    console.log(
-  `Checking sellability and taxes: ${token.symbol}`
-);
-
-
-
-const score =
-  scoreOpportunity({
+  const score = scoreOpportunity({
     token,
-
     liquidityUsd:
       liquidity.liquidityUsd,
-
     estimatedFdvUsd,
-
     candidateReserve:
       liquidity.candidateReserve,
-
     baseReserve:
       liquidity.baseReserve,
-
     creationBlock:
       event.blockNumber,
-
     analyzedBlock:
       liquidity.blockNumber,
   });
@@ -107,60 +111,42 @@ const score =
 
   return {
     chain: "bsc",
-
     id: randomUUID(),
     detectedAt: Date.now(),
-
     pairAddress:
       event.pairAddress,
-
     candidateToken:
       assets.candidateToken,
-
     baseToken:
       assets.baseToken,
-
     baseSymbol:
       assets.baseSymbol,
-
     creationBlock:
       event.blockNumber,
-
     analyzedBlock:
       liquidity.blockNumber,
-
     transactionHash:
       event.transactionHash,
-
     token,
-
     valuation: {
       tokenPriceUsd:
         liquidity.tokenPriceUsd,
-
       totalSupply:
         token.totalSupply,
-
       estimatedFdvUsd,
-
       baseReserve:
         liquidity.baseReserve,
-
       tokenReserve:
         liquidity.candidateReserve,
-
       liquidityUsd:
         liquidity.liquidityUsd,
-
       blockNumber:
         liquidity.blockNumber,
-
       timestamp:
         liquidity.timestamp,
     },
-
+    liquidityLock,
     score,
     recommendation,
-
   };
 }

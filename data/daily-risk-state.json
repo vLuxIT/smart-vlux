@@ -1,20 +1,14 @@
 {
-  "dateUtc": "2026-07-18",
-  "realizedPnlUsd": 0.24211425385883636,
-  "wins": 2,
-  "losses": 3,
-  "consecutiveLosses": 1,
+  "dateUtc": "2026-07-19",
+  "realizedPnlUsd": 0,
+  "wins": 0,
+  "losses": 0,
+  "consecutiveLosses": 0,
   "failedTransactions": 0,
   "liquidityCollapses": 0,
   "paused": false,
   "pauseReason": null,
   "openPositions": [],
-  "processedClosedPositionIds": [
-    "699950e6-0241-4137-8002-0a1d7525a00f",
-    "f9b2b056-0359-4928-b9e0-2423388573cf",
-    "399a85da-d051-490c-8078-c60d99e2f838",
-    "c33b40e6-4ce2-41f8-979c-709bf7838c89",
-    "33542990-c6a5-4f9b-88ad-73ceb36921aa"
-  ],
-  "updatedAt": 1784398687175
+  "processedClosedPositionIds": [],
+  "updatedAt": 1784421206804
 }

@@ -22,6 +22,15 @@ import {
   calculateSolanaTokenValuation,
 } from "./token/token-price.js";
 
+import {
+  formatSolanaLaunchVerification,
+  verifyRaydiumLaunchLab,
+} from "./risk/launch-verification/raydium-launchlab-verifier.js";
+
+import type {
+  SolanaLaunchVerification,
+} from "./risk/launch-verification/types.js";
+
 export interface SolanaOpportunityCandidate {
   chain: "solana";
   id: string;
@@ -59,12 +68,15 @@ export interface SolanaOpportunityCandidate {
     estimatedFdvUsd: number | null;
   };
 
+  launchVerification:
+    SolanaLaunchVerification;
+
   readyForScoring: boolean;
 }
 
 export async function analyzeSolanaOpportunity(
   launch: SolanaLaunchEvent
-): Promise<SolanaOpportunityCandidate> {
+): Promise<SolanaOpportunityCandidate | null> {
   const [
     metadata,
     supply,
@@ -84,6 +96,35 @@ export async function analyzeSolanaOpportunity(
       ),
     ]);
 
+  const launchVerification =
+    await verifyRaydiumLaunchLab({
+      launch,
+
+      baseReserve:
+        liquidity.baseReserve,
+
+      quoteReserve:
+        liquidity.quoteReserve,
+    });
+
+  console.log("");
+  console.log(
+    formatSolanaLaunchVerification(
+      launchVerification
+    )
+  );
+  console.log("");
+
+  if (
+    !launchVerification.verified
+  ) {
+    console.log(
+      `Solana launch skipped: ${launch.mintAddress}`
+    );
+
+    return null;
+  }
+
   const totalSupply =
     supply.uiAmount;
 
@@ -102,6 +143,7 @@ export async function analyzeSolanaOpportunity(
     });
 
   const readyForScoring =
+    launchVerification.verified &&
     liquidity.baseReserve !==
       null &&
     liquidity.baseReserve >
@@ -187,7 +229,7 @@ export async function analyzeSolanaOpportunity(
     },
 
     valuation,
-
+    launchVerification,
     readyForScoring,
   };
 }
